@@ -1,0 +1,207 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 44 45% 94%;
+    --foreground: 155 34% 8%;
+
+    --card: 44 52% 97%;
+    --card-foreground: 155 34% 8%;
+
+    --popover: 44 52% 97%;
+    --popover-foreground: 155 34% 8%;
+
+    --primary: 152 32% 16%;
+    --primary-foreground: 44 52% 96%;
+
+    --secondary: 42 33% 89%;
+    --secondary-foreground: 155 34% 12%;
+
+    --muted: 42 28% 88%;
+    --muted-foreground: 150 8% 38%;
+
+    --accent: 24 74% 52%;
+    --accent-foreground: 44 52% 97%;
+
+    --destructive: 9 54% 49%;
+    --destructive-foreground: 44 52% 97%;
+
+    --border: 40 22% 82%;
+    --input: 40 22% 80%;
+    --ring: 96 36% 40%;
+
+    --radius: 1rem;
+  }
+
+  .dark {
+    --background: 155 38% 6%;
+    --foreground: 44 40% 93%;
+    --card: 156 32% 9%;
+    --card-foreground: 44 40% 93%;
+    --popover: 156 32% 9%;
+    --popover-foreground: 44 40% 93%;
+    --primary: 88 38% 60%;
+    --primary-foreground: 155 40% 8%;
+    --secondary: 156 22% 14%;
+    --secondary-foreground: 44 40% 93%;
+    --muted: 156 20% 15%;
+    --muted-foreground: 96 10% 65%;
+    --accent: 24 74% 52%;
+    --accent-foreground: 44 52% 97%;
+    --destructive: 9 54% 49%;
+    --destructive-foreground: 44 52% 97%;
+    --border: 156 18% 18%;
+    --input: 156 18% 20%;
+    --ring: 88 38% 55%;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    -webkit-tap-highlight-color: transparent;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    font-feature-settings: "ss01", "cv01";
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background: #e0762a;
+    color: #fcfaf3;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-display;
+    font-variation-settings: "SOFT" 30, "WONK" 1;
+    letter-spacing: -0.02em;
+  }
+
+  /* Refined scrollbar */
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(27, 55, 39, 0.22);
+    border-radius: 999px;
+    border: 3px solid transparent;
+    background-clip: content-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(27, 55, 39, 0.4);
+    background-clip: content-box;
+  }
+}
+
+@layer components {
+  /* ---------- Texture layers ---------- */
+  .grain::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.4;
+    mix-blend-mode: multiply;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.32'/%3E%3C/svg%3E");
+  }
+
+  .topo {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='640' viewBox='0 0 640 640'%3E%3Cg fill='none' stroke='%231B3727' stroke-opacity='.13' stroke-width='1.1'%3E%3Cpath d='M-40 300c120-90 250-40 340 30s210 120 380 40'/%3E%3Cpath d='M-40 340c130-96 262-44 356 28s208 122 364 44'/%3E%3Cpath d='M-40 382c140-102 274-48 372 26s206 124 348 48'/%3E%3Cpath d='M-40 226c108-76 232-28 314 34s202 108 406 22'/%3E%3Cpath d='M-40 168c96-64 216-18 292 40s196 96 428 8'/%3E%3Cpath d='M-40 108c86-54 202-10 274 44s188 84 446-6'/%3E%3Cpath d='M-40 446c150-108 286-52 388 24s204 126 332 52'/%3E%3Cpath d='M-40 512c160-114 298-56 404 22s202 128 316 56'/%3E%3Cpath d='M-40 580c170-120 310-60 420 20s200 130 300 60'/%3E%3C/g%3E%3C/svg%3E");
+    background-size: 640px 640px;
+  }
+
+  .hatch {
+    background-image: repeating-linear-gradient(
+      -45deg,
+      rgba(27, 55, 39, 0.06) 0 1px,
+      transparent 1px 7px
+    );
+  }
+
+  /* ---------- Glass ---------- */
+  .glass {
+    background: rgba(252, 250, 243, 0.72);
+    backdrop-filter: blur(18px) saturate(150%);
+    -webkit-backdrop-filter: blur(18px) saturate(150%);
+    border: 1px solid rgba(255, 255, 255, 0.6);
+  }
+
+  .glass-dark {
+    background: rgba(9, 22, 15, 0.62);
+    backdrop-filter: blur(20px) saturate(140%);
+    -webkit-backdrop-filter: blur(20px) saturate(140%);
+    border: 1px solid rgba(215, 232, 214, 0.14);
+  }
+
+  /* ---------- Type helpers ---------- */
+  .eyebrow {
+    @apply text-[11px] uppercase tracking-[0.28em] font-medium;
+  }
+
+  .rule {
+    background-image: linear-gradient(
+      to right,
+      currentColor 0 6px,
+      transparent 6px 12px
+    );
+    height: 1px;
+    opacity: 0.4;
+  }
+
+  .num {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+  }
+
+  /* ---------- Fancy focus ---------- */
+  .focus-ring {
+    @apply outline-none ring-offset-2 ring-offset-background focus-visible:ring-2 focus-visible:ring-moss-500;
+  }
+}
+
+@layer utilities {
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .mask-fade-b {
+    -webkit-mask-image: linear-gradient(to bottom, #000 62%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 62%, transparent 100%);
+  }
+  .text-balance {
+    text-wrap: balance;
+  }
+}
+
+/* MapLibre overrides */
+.maplibregl-ctrl-attrib,
+.maplibregl-ctrl-logo {
+  font-size: 10px;
+  opacity: 0.6;
+}
+.maplibregl-popup-content {
+  border-radius: 14px !important;
+  padding: 0 !important;
+  box-shadow: 0 18px 40px -18px rgba(12, 27, 19, 0.5) !important;
+  background: #fcfaf3 !important;
+}
+.maplibregl-popup-tip {
+  border-top-color: #fcfaf3 !important;
+  border-bottom-color: #fcfaf3 !important;
+}

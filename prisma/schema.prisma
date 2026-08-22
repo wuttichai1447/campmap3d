@@ -1,0 +1,335 @@
+// CampMap 3D — PostgreSQL (Vercel + Neon / Supabase)
+// Local: set DATABASE_URL to a Postgres connection string
+// npm run db:setup
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum PlotStatus {
+  AVAILABLE
+  BOOKED
+  MAINTENANCE
+}
+
+enum TerrainType {
+  GRASS
+  GRAVEL
+  SAND
+  WOOD_DECK
+  SLOPE
+}
+
+enum ViewType {
+  MOUNTAIN
+  RIVER
+  FOREST
+  LAKE
+  SUNRISE
+  VALLEY
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+}
+
+enum PaymentMethod {
+  QR
+  TRANSFER
+  CARD
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}
+
+enum MapObjectType {
+  TREE
+  PINE
+  ROCK
+  ROAD
+  RIVER
+  BRIDGE
+  TOILET
+  OFFICE
+  DISHWASH
+  TRASH
+  PARKING
+  LAMP
+  VIEWPOINT
+  SIGN
+  CAR
+  FIREPIT
+  SHELTER
+}
+
+model User {
+  id        String     @id @default(cuid())
+  name      String
+  email     String     @unique
+  password  String?
+  phone     String?
+  avatarUrl String?
+  role      Role       @default(USER)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  bookings  Booking[]
+  favorites Favorite[]
+  reviews   Review[]
+  accounts  Account[]
+  sessions  Session[]
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model CampingSite {
+  id          String                @id
+  slug        String                @unique
+  name        String
+  nameEn      String
+  tagline     String
+  description String
+  province    String
+  district    String
+  address     String
+  latitude    Float
+  longitude   Float
+  distanceKm  Float
+  elevation   Int
+  rating      Float                 @default(0)
+  reviewCount Int                   @default(0)
+  priceFrom   Int
+  images      Json
+  checkIn     String
+  checkOut    String
+  rules       Json
+  world       Json
+  createdAt   DateTime              @default(now())
+  updatedAt   DateTime              @updatedAt
+  plots       CampingPlot[]
+  mapObjects  MapObject[]
+  bookings    Booking[]
+  reviews     Review[]
+  favorites   Favorite[]
+  amenities   SiteAmenity[]
+  equipment   CampEquipmentStock[]
+
+  @@index([province])
+}
+
+model Amenity {
+  key   String        @id
+  label String
+  icon  String
+  sites SiteAmenity[]
+  plots PlotAmenity[]
+}
+
+model SiteAmenity {
+  siteId     String
+  amenityKey String
+  site       CampingSite @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  amenity    Amenity     @relation(fields: [amenityKey], references: [key], onDelete: Cascade)
+
+  @@id([siteId, amenityKey])
+}
+
+model CampingPlot {
+  id            String                    @id
+  campingSiteId String
+  name          String
+  zone          String
+  latitude      Float
+  longitude     Float
+  positionX     Float
+  positionY     Float
+  positionZ     Float
+  rotationY     Float                     @default(0)
+  width         Float
+  depth         Float
+  price         Int
+  capacity      Int
+  tentCapacity  Int
+  status        PlotStatus                @default(AVAILABLE)
+  terrainType   TerrainType               @default(GRASS)
+  viewType      ViewType                  @default(FOREST)
+  polygon       Json
+  site          CampingSite               @relation(fields: [campingSiteId], references: [id], onDelete: Cascade)
+  amenities     PlotAmenity[]
+  bookingPlots  BookingPlot[]
+
+  @@unique([campingSiteId, name])
+  @@index([campingSiteId, status])
+}
+
+model PlotAmenity {
+  plotId     String
+  amenityKey String
+  plot       CampingPlot @relation(fields: [plotId], references: [id], onDelete: Cascade)
+  amenity    Amenity     @relation(fields: [amenityKey], references: [key], onDelete: Cascade)
+
+  @@id([plotId, amenityKey])
+}
+
+model CampEquipmentStock {
+  campingSiteId String
+  equipmentId   String
+  quantity      Int
+  site          CampingSite @relation(fields: [campingSiteId], references: [id], onDelete: Cascade)
+
+  @@id([campingSiteId, equipmentId])
+}
+
+model MapObject {
+  id            String        @id
+  campingSiteId String
+  type          MapObjectType
+  label         String?
+  positionX     Float
+  positionZ     Float
+  rotationY     Float         @default(0)
+  scale         Float         @default(1)
+  site          CampingSite   @relation(fields: [campingSiteId], references: [id], onDelete: Cascade)
+
+  @@index([campingSiteId, type])
+}
+
+model Booking {
+  id             String              @id @default(cuid())
+  code           String              @unique
+  userId         String
+  campingSiteId  String
+  checkIn        DateTime
+  checkOut       DateTime
+  nights         Int
+  guests         Int
+  tents          Int
+  pricePerNight  Int
+  subtotal       Int
+  equipmentTotal Int                 @default(0)
+  serviceFee     Int
+  total          Int
+  status         BookingStatus       @default(PENDING)
+  contactName    String
+  contactPhone   String
+  contactEmail   String
+  note           String?
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+  user           User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  site           CampingSite         @relation(fields: [campingSiteId], references: [id], onDelete: Cascade)
+  plots          BookingPlot[]
+  equipment      BookingEquipment[]
+  payment        Payment?
+
+  @@index([userId, status])
+  @@index([campingSiteId, checkIn, checkOut])
+}
+
+model BookingEquipment {
+  bookingId   String
+  equipmentId String
+  name        String
+  qty         Int
+  unitPrice   Int
+  billing     String
+  lineTotal   Int
+  booking     Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@id([bookingId, equipmentId])
+}
+
+model BookingPlot {
+  bookingId String
+  plotId    String
+  price     Int
+  booking   Booking     @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  plot      CampingPlot @relation(fields: [plotId], references: [id])
+
+  @@id([bookingId, plotId])
+}
+
+model Payment {
+  id        String        @id @default(cuid())
+  bookingId String        @unique
+  method    PaymentMethod
+  amount    Int
+  status    PaymentStatus @default(PENDING)
+  reference String
+  paidAt    DateTime?
+  createdAt DateTime      @default(now())
+  booking   Booking       @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+}
+
+model Review {
+  id            String      @id
+  campingSiteId String
+  userId        String?
+  author        String
+  avatar        String
+  rating        Int
+  comment       String
+  createdAt     DateTime    @default(now())
+  site          CampingSite @relation(fields: [campingSiteId], references: [id], onDelete: Cascade)
+  user          User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([campingSiteId])
+}
+
+model Favorite {
+  userId        String
+  campingSiteId String
+  createdAt     DateTime    @default(now())
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  site          CampingSite @relation(fields: [campingSiteId], references: [id], onDelete: Cascade)
+
+  @@id([userId, campingSiteId])
+}
