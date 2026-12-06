@@ -47,7 +47,7 @@ npm run dev
 ## Deploy บน Vercel
 
 ดูขั้นตอนเทคนิคด้านล่าง  
-**เอกสารลูกค้า (คู่มือใช้งาน / แอดมิน):** ดูที่ [`docs/customer/`](./docs/customer/README.md)
+**คู่มือการใช้งาน:** [ฉบับเต็ม](./docs/manual/README.md) · [เฉพาะระบบหลังบ้าน](./docs/manual/admin-guide.md)
 
 ### 1) ฐานข้อมูล
 - สร้างโปรเจกต์ Neon → คัดลอก **pooled** connection string
