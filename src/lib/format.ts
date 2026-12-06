@@ -58,8 +58,12 @@ export function addDays(date: string, n: number) {
   return d.toISOString().slice(0, 10);
 }
 
+/** Today's date in the viewer's local timezone, as YYYY-MM-DD. */
 export function todayISO() {
-  return new Date().toISOString().slice(0, 10);
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
+    d.getDate(),
+  ).padStart(2, "0")}`;
 }
 
 export const VIEW_LABEL: Record<string, string> = {
@@ -95,7 +99,67 @@ export const STATUS_COLOR: Record<string, string> = {
 
 export const BOOKING_STATUS_LABEL: Record<string, string> = {
   PENDING: "รอชำระเงิน",
+  VERIFYING: "รอตรวจสลิป",
   CONFIRMED: "ยืนยันแล้ว",
   CANCELLED: "ยกเลิกแล้ว",
   COMPLETED: "เสร็จสิ้น",
 };
+
+export const BOOKING_STATUS_CLASS: Record<string, string> = {
+  PENDING: "bg-ember-500/15 text-ember-600",
+  VERIFYING: "bg-sky-500/15 text-sky-700",
+  CONFIRMED: "bg-moss-500/15 text-forest-800",
+  CANCELLED: "bg-status-booked/15 text-status-booked",
+  COMPLETED: "bg-stone-500/15 text-stone-600",
+};
+
+export const BOOKING_KIND_LABEL: Record<string, string> = {
+  CAMPING: "ลานกางเต็นท์",
+  ROOM: "ห้องพัก",
+};
+
+export const BOOKING_SOURCE_LABEL: Record<string, string> = {
+  ONLINE: "จองออนไลน์",
+  WALK_IN: "Walk-in",
+  PHONE: "โทรศัพท์",
+  LINE: "LINE",
+  FACEBOOK: "Facebook",
+  OTHER: "อื่นๆ",
+};
+
+export const PAYMENT_METHOD_LABEL: Record<string, string> = {
+  QR: "PromptPay QR",
+  TRANSFER: "โอนเงิน",
+  CARD: "บัตร (ทดลอง)",
+  CASH: "เงินสด",
+};
+
+export const PAYMENT_STATUS_LABEL: Record<string, string> = {
+  PENDING: "รอตรวจสอบ",
+  PAID: "ชำระแล้ว",
+  FAILED: "ไม่ผ่าน",
+  REFUNDED: "คืนเงินแล้ว",
+};
+
+export const ROOM_STATUS_LABEL: Record<string, string> = {
+  ACTIVE: "เปิดขาย",
+  MAINTENANCE: "ปิดซ่อม",
+  HIDDEN: "ซ่อน",
+};
+
+/** "ห้อง 1, ห้อง 2" or "A01, A02" depending on what was booked. */
+export function bookingUnits(b: {
+  kind?: string;
+  plotNames: string[];
+  rooms?: { name: string }[];
+}) {
+  if (b.kind === "ROOM") return (b.rooms ?? []).map((r) => r.name).join(", ");
+  return b.plotNames.join(", ");
+}
+
+export function bookingUnitsLabel(b: { kind?: string }) {
+  return b.kind === "ROOM" ? "ห้องพัก" : "พื้นที่";
+}
+
+/** True when the public demo "pay instantly" button is allowed. */
+export const DEMO_PAYMENT = process.env.NEXT_PUBLIC_DEMO_PAYMENT === "true";

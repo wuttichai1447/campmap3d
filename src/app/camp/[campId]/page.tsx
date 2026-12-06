@@ -5,11 +5,13 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import {
+  BedDouble,
   Heart,
   MapPin,
   Mountain,
   Star,
   Tent,
+  Users,
 } from "lucide-react";
 import { AmenityChip } from "@/components/camp/amenity-chip";
 import { PageShell } from "@/components/layout/page-shell";
@@ -18,7 +20,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/lib/api";
 import { thb, formatDate } from "@/lib/format";
 import { useAppStore } from "@/lib/store";
-import type { CampingPlot, CampingSite, Review } from "@/lib/types";
+import type { CampingPlot, CampingSite, Review, StayInfo } from "@/lib/types";
 
 export default function CampDetailPage() {
   const { campId } = useParams<{ campId: string }>();
@@ -31,6 +33,7 @@ export default function CampDetailPage() {
   const [camp, setCamp] = useState<CampingSite | null>(null);
   const [plots, setPlots] = useState<CampingPlot[]>([]);
   const [reviews, setReviews] = useState<Review[]>([]);
+  const [stay, setStay] = useState<StayInfo | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -38,13 +41,15 @@ export default function CampDetailPage() {
       setLoading(true);
       try {
         const c = await api.getCamp(campId);
-        const [p, r] = await Promise.all([
+        const [p, r, s] = await Promise.all([
           api.getPlots(c.id),
           api.getReviews(c.id),
+          api.getStayInfo(c.id, search.checkIn, search.checkOut).catch(() => null),
         ]);
         setCamp(c);
         setPlots(p);
         setReviews(r);
+        setStay(s);
       } catch {
         setCamp(null);
       }
@@ -78,9 +83,16 @@ export default function CampDetailPage() {
 
   const available = plots.filter((p) => p.status === "AVAILABLE").length;
   const liked = favorites.includes(camp.id);
+  const rooms = stay?.rooms ?? [];
+  const hasRooms = rooms.length > 0;
+  const hasPlots = plots.length > 0;
+  const roomFrom = hasRooms ? Math.min(...rooms.map((r) => r.price)) : 0;
+  const priceFrom =
+    hasRooms && !hasPlots ? roomFrom : camp.priceFrom;
 
   const beginBooking = () => {
     startDraft({
+      kind: "CAMPING",
       campId: camp.id,
       campName: camp.name,
       campImage: camp.images[0],
@@ -162,6 +174,71 @@ export default function CampDetailPage() {
               {camp.description}
             </p>
 
+            {hasRooms && (
+              <>
+                <div className="mt-10 flex flex-wrap items-end justify-between gap-3">
+                  <h2 className="font-display text-2xl font-semibold text-forest-900">
+                    ห้องพัก
+                  </h2>
+                  <Button asChild variant="outline" size="sm">
+                    <Link href={`/camp/${camp.slug}/rooms`}>ดูห้องว่างทั้งหมด</Link>
+                  </Button>
+                </div>
+                <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                  {rooms.slice(0, 4).map((room) => (
+                    <Link
+                      key={room.id}
+                      href={`/camp/${camp.slug}/rooms`}
+                      className="group overflow-hidden rounded-3xl border border-forest-900/8 bg-paper-50 shadow-soft transition hover:shadow-lift"
+                    >
+                      <div className="relative aspect-[16/10] overflow-hidden bg-paper-200">
+                        {room.images[0] && (
+                          <Image
+                            src={room.images[0]}
+                            alt={room.name}
+                            fill
+                            className="object-cover transition group-hover:scale-[1.03]"
+                            sizes="(max-width:640px) 100vw, 33vw"
+                          />
+                        )}
+                        <span
+                          className={`absolute left-3 top-3 rounded-full px-2.5 py-1 text-xs font-medium ${
+                            room.available
+                              ? "bg-moss-500 text-paper-50"
+                              : "bg-stone-700/80 text-paper-50"
+                          }`}
+                        >
+                          {room.available ? "ว่าง" : "เต็ม"}
+                        </span>
+                      </div>
+                      <div className="p-4">
+                        <p className="font-display text-lg text-forest-900">
+                          {room.name}
+                        </p>
+                        <p className="mt-1 flex items-center gap-3 text-xs text-stone-600">
+                          <span className="inline-flex items-center gap-1">
+                            <BedDouble className="size-3.5" />
+                            {room.bedType}
+                          </span>
+                          <span className="inline-flex items-center gap-1">
+                            <Users className="size-3.5" />
+                            สูงสุด {room.maxGuests} คน
+                          </span>
+                        </p>
+                        <p className="mt-2 font-medium text-forest-900">
+                          {thb(room.price)}
+                          <span className="text-xs font-normal text-stone-500">
+                            {" "}
+                            / คืน
+                          </span>
+                        </p>
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              </>
+            )}
+
             <h2 className="mt-10 font-display text-2xl font-semibold text-forest-900">
               สิ่งอำนวยความสะดวก
             </h2>
@@ -218,32 +295,56 @@ export default function CampDetailPage() {
           <aside className="h-fit rounded-[1.75rem] border border-forest-900/10 bg-paper-50 p-6 shadow-lift lg:sticky lg:top-24">
             <p className="text-sm text-stone-500">เริ่มต้น</p>
             <p className="font-display text-3xl font-semibold text-forest-900">
-              {thb(camp.priceFrom)}
+              {thb(priceFrom)}
               <span className="ml-1 text-base font-sans font-normal text-stone-500">
                 / คืน
               </span>
             </p>
             <div className="mt-5 space-y-2 rounded-2xl bg-paper-200/70 p-4 text-sm">
-              <Row label="พื้นที่ทั้งหมด" value={`${plots.length} แปลง`} />
-              <Row label="ว่างตอนนี้" value={`${available} แปลง`} />
+              {hasRooms && (
+                <Row
+                  label="ห้องพัก"
+                  value={`${rooms.filter((r) => r.available).length}/${rooms.length} ห้องว่าง`}
+                />
+              )}
+              {hasPlots && (
+                <>
+                  <Row label="พื้นที่กางเต็นท์" value={`${plots.length} แปลง`} />
+                  <Row label="ว่างตอนนี้" value={`${available} แปลง`} />
+                </>
+              )}
               <Row label="เช็คอิน" value={camp.checkIn} />
               <Row label="เช็คเอาท์" value={camp.checkOut} />
             </div>
-            <Button
-              className="mt-5 w-full"
-              size="lg"
-              variant="ember"
-              onClick={beginBooking}
-            >
-              <Tent className="size-4" />
-              เลือกจุดกางเต็นท์บนแผนที่ 3D
-            </Button>
-            <p className="mt-2 text-center text-xs text-stone-500">
-              ลืมของได้ — เช่าเต็นท์ ถุงนอน เตา และอุปกรณ์ตั้งแคมป์ตอนจอง
-            </p>
-            <Button asChild variant="outline" className="mt-2 w-full" size="lg">
-              <Link href={`/camp/${camp.slug}/map`}>เปิดแผนที่อย่างเดียว</Link>
-            </Button>
+            {hasRooms && (
+              <Button asChild className="mt-5 w-full" size="lg" variant="ember">
+                <Link href={`/camp/${camp.slug}/rooms`}>
+                  <BedDouble className="size-4" />
+                  จองห้องพัก
+                </Link>
+              </Button>
+            )}
+            {hasPlots && (
+              <>
+                <Button
+                  className="mt-3 w-full"
+                  size="lg"
+                  variant={hasRooms ? "outline" : "ember"}
+                  onClick={beginBooking}
+                >
+                  <Tent className="size-4" />
+                  เลือกจุดกางเต็นท์บนแผนที่ 3D
+                </Button>
+                <p className="mt-2 text-center text-xs text-stone-500">
+                  ลืมของได้ — เช่าเต็นท์ ถุงนอน เตา และอุปกรณ์ตั้งแคมป์ตอนจอง
+                </p>
+                {!hasRooms && (
+                  <Button asChild variant="outline" className="mt-2 w-full" size="lg">
+                    <Link href={`/camp/${camp.slug}/map`}>เปิดแผนที่อย่างเดียว</Link>
+                  </Button>
+                )}
+              </>
+            )}
           </aside>
         </div>
       </div>

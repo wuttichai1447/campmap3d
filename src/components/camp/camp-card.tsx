@@ -102,7 +102,12 @@ export function CampCard({
                 / คืน
               </span>
             </p>
-            {typeof plotCount === "number" && (
+            {(camp.roomCount ?? 0) > 0 && (
+              <p className="mt-0.5 text-xs font-medium text-moss-600">
+                มีห้องพัก {camp.roomCount} ห้อง
+              </p>
+            )}
+            {typeof plotCount === "number" && plotCount > 0 && (
               <p className="mt-0.5 text-xs text-stone-500">
                 {plotCount} พื้นที่กางเต็นท์
               </p>

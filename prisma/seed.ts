@@ -6,12 +6,15 @@ import {
   DEFAULT_EQUIPMENT_STOCK,
   EQUIPMENT,
 } from "../src/lib/data/equipment";
+import { seedStay } from "./stay";
 
 const prisma = new PrismaClient();
 
 async function main() {
   await prisma.bookingEquipment.deleteMany();
   await prisma.bookingPlot.deleteMany();
+  await prisma.bookingRoom.deleteMany();
+  await prisma.dateBlock.deleteMany();
   await prisma.payment.deleteMany();
   await prisma.booking.deleteMany();
   await prisma.favorite.deleteMany();
@@ -156,8 +159,10 @@ async function main() {
     })),
   });
 
+  const stay = await seedStay(prisma);
+
   console.log(
-    `Seeded ${CAMPS.length} camps, ${PLOTS.length} plots, ${MAP_OBJECTS.length} objects`,
+    `Seeded ${CAMPS.length} camps, ${PLOTS.length} plots, ${MAP_OBJECTS.length} objects, ${stay.rooms} rooms`,
   );
 }
 

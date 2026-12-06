@@ -41,15 +41,43 @@ enum ViewType {
 
 enum BookingStatus {
   PENDING
+  VERIFYING
   CONFIRMED
   CANCELLED
   COMPLETED
+}
+
+enum BookingKind {
+  CAMPING
+  ROOM
+}
+
+enum BookingSource {
+  ONLINE
+  WALK_IN
+  PHONE
+  LINE
+  FACEBOOK
+  OTHER
+}
+
+enum RoomStatus {
+  ACTIVE
+  MAINTENANCE
+  HIDDEN
+}
+
+enum PriceTarget {
+  ALL
+  ROOM
+  PLOT
 }
 
 enum PaymentMethod {
   QR
   TRANSFER
   CARD
+  CASH
 }
 
 enum PaymentStatus {
@@ -131,38 +159,124 @@ model VerificationToken {
 }
 
 model CampingSite {
-  id          String                @id
-  slug        String                @unique
-  name        String
-  nameEn      String
-  tagline     String
-  description String
-  province    String
-  district    String
-  address     String
-  latitude    Float
-  longitude   Float
-  distanceKm  Float
-  elevation   Int
-  rating      Float                 @default(0)
-  reviewCount Int                   @default(0)
-  priceFrom   Int
-  images      Json
-  checkIn     String
-  checkOut    String
-  rules       Json
-  world       Json
-  createdAt   DateTime              @default(now())
-  updatedAt   DateTime              @updatedAt
-  plots       CampingPlot[]
-  mapObjects  MapObject[]
-  bookings    Booking[]
-  reviews     Review[]
-  favorites   Favorite[]
-  amenities   SiteAmenity[]
-  equipment   CampEquipmentStock[]
+  id              String               @id
+  slug            String               @unique
+  name            String
+  nameEn          String
+  tagline         String
+  description     String
+  province        String
+  district        String
+  address         String
+  latitude        Float
+  longitude       Float
+  distanceKm      Float
+  elevation       Int
+  rating          Float                @default(0)
+  reviewCount     Int                  @default(0)
+  priceFrom       Int
+  images          Json
+  checkIn         String
+  checkOut        String
+  rules           Json
+  world           Json
+  promptPayId     String?
+  bankName        String?
+  bankAccountName String?
+  bankAccountNo   String?
+  contactPhone    String?
+  lineId          String?
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+  plots           CampingPlot[]
+  mapObjects      MapObject[]
+  bookings        Booking[]
+  reviews         Review[]
+  favorites       Favorite[]
+  amenities       SiteAmenity[]
+  equipment       CampEquipmentStock[]
+  rooms           Room[]
+  ratePlans       RatePlan[]
+  seasonRates     SeasonRate[]
+  dateBlocks      DateBlock[]
 
   @@index([province])
+}
+
+model Room {
+  id            String        @id @default(cuid())
+  campingSiteId String
+  name          String
+  description   String        @default("")
+  bedType       String        @default("เตียงคู่")
+  baseGuests    Int           @default(2)
+  maxGuests     Int           @default(2)
+  price         Int
+  extraGuestFee Int           @default(0)
+  images        Json          @default("[]")
+  amenities     Json          @default("[]")
+  status        RoomStatus    @default(ACTIVE)
+  sortOrder     Int           @default(0)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  site          CampingSite   @relation(fields: [campingSiteId], references: [id], onDelete: Cascade)
+  bookingRooms  BookingRoom[]
+  blocks        DateBlock[]
+
+  @@index([campingSiteId, status])
+}
+
+model RatePlan {
+  id            String      @id @default(cuid())
+  campingSiteId String
+  name          String
+  description   String      @default("")
+  /// add-on per room per night
+  pricePerNight Int         @default(0)
+  /// add-on per room per stay
+  pricePerStay  Int         @default(0)
+  active        Boolean     @default(true)
+  sortOrder     Int         @default(0)
+  site          CampingSite @relation(fields: [campingSiteId], references: [id], onDelete: Cascade)
+  bookings      Booking[]
+
+  @@index([campingSiteId])
+}
+
+model SeasonRate {
+  id            String      @id @default(cuid())
+  campingSiteId String
+  name          String
+  /// first night covered (inclusive)
+  startDate     DateTime
+  /// last night covered (inclusive)
+  endDate       DateTime
+  target        PriceTarget @default(ALL)
+  /// e.g. -15 = 15% off, 20 = 20% surcharge
+  percent       Int
+  active        Boolean     @default(true)
+  site          CampingSite @relation(fields: [campingSiteId], references: [id], onDelete: Cascade)
+
+  @@index([campingSiteId, startDate, endDate])
+}
+
+/// Closes a room, a plot, or (both null) the whole site for a date range.
+model DateBlock {
+  id            String       @id @default(cuid())
+  campingSiteId String
+  roomId        String?
+  plotId        String?
+  /// first closed night (inclusive)
+  startDate     DateTime
+  /// day the block ends (exclusive), same convention as checkOut
+  endDate       DateTime
+  reason        String       @default("")
+  createdAt     DateTime     @default(now())
+  site          CampingSite  @relation(fields: [campingSiteId], references: [id], onDelete: Cascade)
+  room          Room?        @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  plot          CampingPlot? @relation(fields: [plotId], references: [id], onDelete: Cascade)
+
+  @@index([campingSiteId, startDate, endDate])
 }
 
 model Amenity {
@@ -183,7 +297,7 @@ model SiteAmenity {
 }
 
 model CampingPlot {
-  id            String                    @id
+  id            String        @id
   campingSiteId String
   name          String
   zone          String
@@ -192,19 +306,20 @@ model CampingPlot {
   positionX     Float
   positionY     Float
   positionZ     Float
-  rotationY     Float                     @default(0)
+  rotationY     Float         @default(0)
   width         Float
   depth         Float
   price         Int
   capacity      Int
   tentCapacity  Int
-  status        PlotStatus                @default(AVAILABLE)
-  terrainType   TerrainType               @default(GRASS)
-  viewType      ViewType                  @default(FOREST)
+  status        PlotStatus    @default(AVAILABLE)
+  terrainType   TerrainType   @default(GRASS)
+  viewType      ViewType      @default(FOREST)
   polygon       Json
-  site          CampingSite               @relation(fields: [campingSiteId], references: [id], onDelete: Cascade)
+  site          CampingSite   @relation(fields: [campingSiteId], references: [id], onDelete: Cascade)
   amenities     PlotAmenity[]
   bookingPlots  BookingPlot[]
+  blocks        DateBlock[]
 
   @@unique([campingSiteId, name])
   @@index([campingSiteId, status])
@@ -243,10 +358,12 @@ model MapObject {
 }
 
 model Booking {
-  id             String              @id @default(cuid())
-  code           String              @unique
+  id             String             @id @default(cuid())
+  code           String             @unique
   userId         String
   campingSiteId  String
+  kind           BookingKind        @default(CAMPING)
+  source         BookingSource      @default(ONLINE)
   checkIn        DateTime
   checkOut       DateTime
   nights         Int
@@ -254,24 +371,45 @@ model Booking {
   tents          Int
   pricePerNight  Int
   subtotal       Int
-  equipmentTotal Int                 @default(0)
+  equipmentTotal Int                @default(0)
+  ratePlanId     String?
+  ratePlanName   String?
+  ratePlanTotal  Int                @default(0)
   serviceFee     Int
   total          Int
-  status         BookingStatus       @default(PENDING)
+  status         BookingStatus      @default(PENDING)
   contactName    String
   contactPhone   String
   contactEmail   String
   note           String?
-  createdAt      DateTime            @default(now())
-  updatedAt      DateTime            @updatedAt
-  user           User                @relation(fields: [userId], references: [id], onDelete: Cascade)
-  site           CampingSite         @relation(fields: [campingSiteId], references: [id], onDelete: Cascade)
+  adminNote      String?
+  checkedInAt    DateTime?
+  checkedOutAt   DateTime?
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+  user           User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  site           CampingSite        @relation(fields: [campingSiteId], references: [id], onDelete: Cascade)
+  ratePlan       RatePlan?          @relation(fields: [ratePlanId], references: [id], onDelete: SetNull)
   plots          BookingPlot[]
+  rooms          BookingRoom[]
   equipment      BookingEquipment[]
   payment        Payment?
 
   @@index([userId, status])
   @@index([campingSiteId, checkIn, checkOut])
+}
+
+model BookingRoom {
+  bookingId String
+  roomId    String
+  guests    Int
+  /// room charge for the whole stay (season + extra guests, excluding rate plan)
+  price     Int
+  booking   Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  room      Room    @relation(fields: [roomId], references: [id])
+
+  @@id([bookingId, roomId])
+  @@index([roomId])
 }
 
 model BookingEquipment {
@@ -298,15 +436,20 @@ model BookingPlot {
 }
 
 model Payment {
-  id        String        @id @default(cuid())
-  bookingId String        @unique
-  method    PaymentMethod
-  amount    Int
-  status    PaymentStatus @default(PENDING)
-  reference String
-  paidAt    DateTime?
-  createdAt DateTime      @default(now())
-  booking   Booking       @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  id         String        @id @default(cuid())
+  bookingId  String        @unique
+  method     PaymentMethod
+  amount     Int
+  status     PaymentStatus @default(PENDING)
+  reference  String
+  /// slip image as a compressed data URL
+  slipImage  String?
+  note       String?
+  verifiedAt DateTime?
+  verifiedBy String?
+  paidAt     DateTime?
+  createdAt  DateTime      @default(now())
+  booking    Booking       @relation(fields: [bookingId], references: [id], onDelete: Cascade)
 }
 
 model Review {

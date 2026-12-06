@@ -112,8 +112,9 @@ export default function CampMapPage() {
             stock.map((s: EquipmentAvailability) => [s.id, s.available]),
           ),
         );
-        if (!draft || draft.campId !== data.camp.id) {
+        if (!draft || draft.campId !== data.camp.id || draft.kind === "ROOM") {
           startDraft({
+            kind: "CAMPING",
             campId: data.camp.id,
             campName: data.camp.name,
             campImage: data.camp.images[0],

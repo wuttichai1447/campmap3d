@@ -9,7 +9,10 @@ import { Badge } from "@/components/ui/badge";
 import { useSession } from "@/components/providers/session-provider";
 import { api } from "@/lib/api";
 import {
+  BOOKING_STATUS_CLASS,
   BOOKING_STATUS_LABEL,
+  bookingUnits,
+  bookingUnitsLabel,
   formatDate,
   thb,
 } from "@/lib/format";
@@ -66,23 +69,18 @@ export default function BookingsPage() {
                       {b.campName}
                     </h2>
                     <Badge
-                      className={
-                        b.status === "CONFIRMED"
-                          ? "rounded-full bg-moss-500/15 text-forest-800"
-                          : b.status === "PENDING"
-                            ? "rounded-full bg-ember-500/15 text-ember-600"
-                            : b.status === "CANCELLED"
-                              ? "rounded-full bg-status-booked/15 text-status-booked"
-                              : "rounded-full bg-stone-500/15 text-stone-600"
-                      }
+                      className={`rounded-full hover:bg-inherit ${BOOKING_STATUS_CLASS[b.status]}`}
                     >
                       {BOOKING_STATUS_LABEL[b.status]}
                     </Badge>
                   </div>
                   <p className="mt-1 text-sm text-stone-600">
-                    พื้นที่ {b.plotNames.join(", ")} · {formatDate(b.checkIn)} –{" "}
+                    {bookingUnitsLabel(b)} {bookingUnits(b)} · {formatDate(b.checkIn)} –{" "}
                     {formatDate(b.checkOut)}
                   </p>
+                  {b.ratePlanName && (
+                    <p className="mt-1 text-xs text-stone-500">{b.ratePlanName}</p>
+                  )}
                   {b.equipment?.length > 0 && (
                     <p className="mt-1 text-xs text-stone-500">
                       เช่า {b.equipment.map((e) => `${e.name} ×${e.qty}`).join(", ")}
@@ -96,10 +94,14 @@ export default function BookingsPage() {
                   <Button asChild size="sm" variant="outline">
                     <Link href={`/booking/${b.id}`}>ดูรายละเอียด</Link>
                   </Button>
-                  <Button asChild size="sm" variant="ghost">
-                    <Link href={`/camp/${b.campingSiteId}/map`}>ดูแผนที่</Link>
-                  </Button>
-                  {(b.status === "PENDING" || b.status === "CONFIRMED") && (
+                  {b.kind === "CAMPING" && (
+                    <Button asChild size="sm" variant="ghost">
+                      <Link href={`/camp/${b.campingSiteId}/map`}>ดูแผนที่</Link>
+                    </Button>
+                  )}
+                  {(b.status === "PENDING" ||
+                    b.status === "VERIFYING" ||
+                    b.status === "CONFIRMED") && (
                     <Button
                       size="sm"
                       variant="destructive"

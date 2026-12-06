@@ -8,9 +8,15 @@ import { useSession } from "@/components/providers/session-provider";
 import { cn } from "@/lib/utils";
 
 const ADMIN_NAV = [
-  { href: "/admin", label: "Dashboard" },
-  { href: "/admin/camps", label: "ลานกางเต็นท์" },
-  { href: "/admin/editor/mountain-camp", label: "3D Map Editor" },
+  { href: "/admin", label: "ภาพรวม" },
+  { href: "/admin/bookings", label: "การจอง" },
+  { href: "/admin/calendar", label: "ปฏิทิน" },
+  { href: "/admin/rooms", label: "ห้องพัก" },
+  { href: "/admin/pricing", label: "ราคา & แพ็กเกจ" },
+  { href: "/admin/reports", label: "รายงาน" },
+  { href: "/admin/settings", label: "ตั้งค่า" },
+  { href: "/admin/camps", label: "ที่พัก/ลาน" },
+  { href: "/admin/editor/mountain-camp", label: "3D Editor" },
 ];
 
 export function AdminShell({ children }: { children: React.ReactNode }) {
@@ -38,17 +44,16 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         <div className="container flex flex-wrap items-center justify-between gap-3 py-4">
           <div>
             <p className="eyebrow text-moss-400">Admin console</p>
-            <h1 className="font-display text-xl">CampMap Operations</h1>
+            <h1 className="font-display text-xl">ระบบหลังบ้าน</h1>
           </div>
           <nav className="flex flex-wrap gap-1">
             {ADMIN_NAV.map((n) => {
               const active =
                 n.href === "/admin"
                   ? pathname === "/admin"
-                  : pathname.startsWith(n.href.replace(/\/[^/]+$/, "")) ||
-                    pathname === n.href ||
-                    (n.href.includes("/editor") &&
-                      pathname.startsWith("/admin/editor"));
+                  : n.href.includes("/editor")
+                    ? pathname.startsWith("/admin/editor")
+                    : pathname === n.href || pathname.startsWith(`${n.href}/`);
               return (
                 <Link
                   key={n.href}

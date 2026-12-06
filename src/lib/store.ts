@@ -2,9 +2,11 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import type { CampingPlot } from "@/lib/types";
+import type { BookingKind, CampingPlot } from "@/lib/types";
 
 export interface BookingDraft {
+  /** missing on drafts saved before room booking existed */
+  kind?: BookingKind;
   campId: string;
   campName: string;
   campImage: string;
@@ -19,6 +21,8 @@ export interface BookingDraft {
     price: number;
     view: CampingPlot["viewType"];
   }[];
+  rooms?: { id: string; name: string; guests: number }[];
+  ratePlanId?: string | null;
   equipment?: { id: string; qty: number }[];
   contact?: { name: string; phone: string; email: string; note?: string };
 }

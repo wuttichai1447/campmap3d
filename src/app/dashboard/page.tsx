@@ -6,7 +6,7 @@ import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { Button } from "@/components/ui/button";
 import { useSession } from "@/components/providers/session-provider";
 import { api } from "@/lib/api";
-import { BOOKING_STATUS_LABEL, formatDate, thb } from "@/lib/format";
+import { BOOKING_STATUS_LABEL, bookingUnits, formatDate, thb } from "@/lib/format";
 import { useAppStore } from "@/lib/store";
 import type { Booking } from "@/lib/types";
 import { useEffect, useState } from "react";
@@ -83,7 +83,7 @@ export default function DashboardPage() {
               <div className="min-w-0 flex-1">
                 <p className="font-medium text-forest-900">{b.campName}</p>
                 <p className="text-sm text-stone-600">
-                  {b.plotNames.join(", ")} · {formatDate(b.checkIn)}
+                  {bookingUnits(b)} · {formatDate(b.checkIn)}
                 </p>
                 <p className="text-xs text-stone-500">
                   {b.code} · {BOOKING_STATUS_LABEL[b.status]} · {thb(b.total)}

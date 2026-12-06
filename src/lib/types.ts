@@ -128,6 +128,84 @@ export interface CampingSite {
   rules: string[];
   /** procedural world configuration for the 3D scene */
   world: WorldConfig;
+  payment?: CampPaymentInfo;
+  contactPhone?: string;
+  lineId?: string;
+  roomCount?: number;
+  plotCount?: number;
+}
+
+export interface CampPaymentInfo {
+  promptPayId?: string;
+  bankName?: string;
+  bankAccountName?: string;
+  bankAccountNo?: string;
+}
+
+export type RoomStatus = "ACTIVE" | "MAINTENANCE" | "HIDDEN";
+
+export interface Room {
+  id: string;
+  campingSiteId: string;
+  name: string;
+  description: string;
+  bedType: string;
+  baseGuests: number;
+  maxGuests: number;
+  price: number;
+  extraGuestFee: number;
+  images: string[];
+  amenities: string[];
+  status: RoomStatus;
+  sortOrder: number;
+}
+
+export interface RatePlan {
+  id: string;
+  campingSiteId: string;
+  name: string;
+  description: string;
+  pricePerNight: number;
+  pricePerStay: number;
+  active: boolean;
+  sortOrder: number;
+}
+
+export type PriceTarget = "ALL" | "ROOM" | "PLOT";
+
+export interface SeasonRate {
+  id: string;
+  campingSiteId: string;
+  name: string;
+  /** YYYY-MM-DD, first night covered */
+  startDate: string;
+  /** YYYY-MM-DD, last night covered */
+  endDate: string;
+  target: PriceTarget;
+  percent: number;
+  active: boolean;
+}
+
+export interface DateBlock {
+  id: string;
+  campingSiteId: string;
+  roomId?: string;
+  plotId?: string;
+  /** YYYY-MM-DD, first closed night */
+  startDate: string;
+  /** YYYY-MM-DD, exclusive */
+  endDate: string;
+  reason: string;
+}
+
+export interface RoomAvailability extends Room {
+  available: boolean;
+}
+
+export interface StayInfo {
+  rooms: RoomAvailability[];
+  ratePlans: RatePlan[];
+  seasons: SeasonRate[];
 }
 
 export type EquipmentCategory =
@@ -190,11 +268,27 @@ export interface WorldConfig {
 
 export type BookingStatus =
   | "PENDING"
+  | "VERIFYING"
   | "CONFIRMED"
   | "CANCELLED"
   | "COMPLETED";
-export type PaymentMethod = "QR" | "TRANSFER" | "CARD";
+export type BookingKind = "CAMPING" | "ROOM";
+export type BookingSource =
+  | "ONLINE"
+  | "WALK_IN"
+  | "PHONE"
+  | "LINE"
+  | "FACEBOOK"
+  | "OTHER";
+export type PaymentMethod = "QR" | "TRANSFER" | "CARD" | "CASH";
 export type PaymentStatus = "PENDING" | "PAID" | "FAILED" | "REFUNDED";
+
+export interface BookingRoomLine {
+  id: string;
+  name: string;
+  guests: number;
+  price: number;
+}
 
 export interface Booking {
   id: string;
@@ -204,8 +298,11 @@ export interface Booking {
   campName: string;
   campImage: string;
   province: string;
+  kind: BookingKind;
+  source: BookingSource;
   plotIds: string[];
   plotNames: string[];
+  rooms: BookingRoomLine[];
   checkIn: string;
   checkOut: string;
   nights: number;
@@ -215,10 +312,15 @@ export interface Booking {
   subtotal: number;
   equipment: BookingEquipmentLine[];
   equipmentTotal: number;
+  ratePlanName?: string;
+  ratePlanTotal: number;
   serviceFee: number;
   total: number;
   status: BookingStatus;
   contact: { name: string; phone: string; email: string; note?: string };
+  adminNote?: string;
+  checkedInAt?: string;
+  checkedOutAt?: string;
   createdAt: string;
   payment?: Payment;
 }
@@ -230,6 +332,9 @@ export interface Payment {
   amount: number;
   status: PaymentStatus;
   reference: string;
+  hasSlip: boolean;
+  note?: string;
+  verifiedAt?: string;
   paidAt?: string;
 }
 
